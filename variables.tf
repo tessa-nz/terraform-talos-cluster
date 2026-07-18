@@ -56,10 +56,17 @@ variable "apply_mode" {
   description = "The default `apply_mode` behavior for all nodes."
 
   validation {
-    condition     = contains(["auto", "no-reboot", "reboot", "staged", "try"], var.apply_mode)
+    condition = contains([
+      "auto",
+      "no-reboot",
+      "reboot",
+      "staged",
+      "staged_if_needing_reboot",
+      "try",
+    ], var.apply_mode)
     error_message = <<-EOT
       Invalid apply_mode, must be one of:
-      auto, no-reboot, reboot, staged, or try
+      auto, no-reboot, reboot, staged, staged_if_needing_reboot, or try
     EOT
   }
 }
@@ -72,7 +79,12 @@ variable "on_destroy" {
   })
   default     = {}
   nullable    = false
-  description = "The default `on_destroy` behavior for all nodes."
+  description = "Legacy destroy behavior. Machine reset is unavailable with Talos provider v0.11."
+
+  validation {
+    condition     = !var.on_destroy.reset
+    error_message = "on_destroy.reset=true is unavailable with Talos provider v0.11; reset nodes explicitly with talosctl."
+  }
 }
 
 variable "config_patches" {
@@ -110,6 +122,13 @@ variable "control_plane_nodes" {
   default     = {}
   nullable    = false
   description = "Configuration for the control plane nodes."
+
+  validation {
+    condition = alltrue([
+      for node in values(var.control_plane_nodes) : !try(node.on_destroy.reset, false)
+    ])
+    error_message = "control_plane_nodes[*].on_destroy.reset=true is unavailable with Talos provider v0.11; reset nodes explicitly with talosctl."
+  }
 }
 
 /*******************************************************************************
@@ -133,4 +152,11 @@ variable "worker_nodes" {
   default     = {}
   nullable    = false
   description = "Configuration for the worker nodes."
+
+  validation {
+    condition = alltrue([
+      for node in values(var.worker_nodes) : !try(node.on_destroy.reset, false)
+    ])
+    error_message = "worker_nodes[*].on_destroy.reset=true is unavailable with Talos provider v0.11; reset nodes explicitly with talosctl."
+  }
 }
