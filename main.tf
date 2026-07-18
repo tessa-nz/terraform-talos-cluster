@@ -5,6 +5,7 @@ locals {
   all_node_refs           = concat(local.control_plane_node_refs, local.worker_node_refs)
 
   cluster_endpoint = coalesce(var.cluster_endpoint, local.control_plane_node_refs[0])
+
 }
 
 resource "talos_machine_secrets" "this" {
@@ -65,9 +66,9 @@ resource "talos_machine_configuration_apply" "control_plane" {
   node                        = each.value.node
   endpoint                    = each.value.endpoint
   apply_mode                  = coalesce(each.value.apply_mode, var.apply_mode)
-  on_destroy                  = coalesce(each.value.on_destroy, var.on_destroy)
 
   lifecycle {
+    ignore_changes = [on_destroy]
     replace_triggered_by = [
       terraform_data.control_plane_config_apply_trigger[each.key]
     ]
@@ -132,9 +133,9 @@ resource "talos_machine_configuration_apply" "worker" {
   node                        = each.value.node
   endpoint                    = each.value.endpoint
   apply_mode                  = coalesce(each.value.apply_mode, var.apply_mode)
-  on_destroy                  = coalesce(each.value.on_destroy, var.on_destroy)
 
   lifecycle {
+    ignore_changes = [on_destroy]
     replace_triggered_by = [
       terraform_data.worker_config_apply_trigger[each.key]
     ]

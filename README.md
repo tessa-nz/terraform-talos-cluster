@@ -2,6 +2,12 @@
 
 Terraform module to configuration a Talos Cluster.
 
+The module requires Talos provider v0.11 for Talos 1.13 configuration
+generation. Provider v0.11 cannot safely evaluate `on_destroy` while resource
+inputs are unknown, so this module rejects `on_destroy.reset = true`. Reset
+nodes explicitly with `talosctl` until a stable provider release includes the
+upstream unknown-value fix.
+
 ## Examples
 
 
@@ -11,13 +17,13 @@ Terraform module to configuration a Talos Cluster.
 | Name | Version |
 |------|---------|
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.6 |
-| <a name="requirement_talos"></a> [talos](#requirement\_talos) | >= 0.7 |
+| <a name="requirement_talos"></a> [talos](#requirement\_talos) | >= 0.11, < 0.12 |
 
 ## Providers
 
 | Name | Version |
 |------|---------|
-| <a name="provider_talos"></a> [talos](#provider\_talos) | >= 0.7 |
+| <a name="provider_talos"></a> [talos](#provider\_talos) | >= 0.11, < 0.12 |
 | <a name="provider_terraform"></a> [terraform](#provider\_terraform) | n/a |
 
 ## Modules
@@ -51,7 +57,7 @@ No modules.
 | <a name="input_cluster_health_check"></a> [cluster\_health\_check](#input\_cluster\_health\_check) | Set to `enabled = false` to disable the `talos_cluster_health` data from<br/>being pulled. This can be necessary if the cluster is in an unhealthy<br/>state and you are trying to destroy it, as the health check failing<br/>can block the destroy operation. | <pre>object({<br/>    enabled                = optional(bool, true)<br/>    skip_kubernetes_checks = optional(bool, false)<br/>    timeout                = optional(string, "10m")<br/>  })</pre> | `{}` | no |
 | <a name="input_kubernetes_version"></a> [kubernetes\_version](#input\_kubernetes\_version) | The default `kubernetes_version` for all nodes. | `string` | `null` | no |
 | <a name="input_apply_mode"></a> [apply\_mode](#input\_apply\_mode) | The default `apply_mode` behavior for all nodes. | `string` | `"auto"` | no |
-| <a name="input_on_destroy"></a> [on\_destroy](#input\_on\_destroy) | The default `on_destroy` behavior for all nodes. | <pre>object({<br/>    graceful = optional(bool, true)<br/>    reboot   = optional(bool, false)<br/>    reset    = optional(bool, false)<br/>  })</pre> | `{}` | no |
+| <a name="input_on_destroy"></a> [on\_destroy](#input\_on\_destroy) | Legacy destroy behavior. Machine reset is unavailable with Talos provider v0.11. | <pre>object({<br/>    graceful = optional(bool, true)<br/>    reboot   = optional(bool, false)<br/>    reset    = optional(bool, false)<br/>  })</pre> | `{}` | no |
 | <a name="input_config_patches"></a> [config\_patches](#input\_config\_patches) | Config patches to apply to all nodes (`common`), to all `control_plane`<br/>nodes, or to all `worker` nodes. | <pre>object({<br/>    common        = optional(list(string), [])<br/>    control_plane = optional(list(string), [])<br/>    worker        = optional(list(string), [])<br/>  })</pre> | `{}` | no |
 | <a name="input_control_plane_nodes"></a> [control\_plane\_nodes](#input\_control\_plane\_nodes) | Configuration for the control plane nodes. | <pre>map(object({<br/>    node                 = string<br/>    endpoint             = optional(string)<br/>    config_patches       = optional(list(string), [])<br/>    config_apply_trigger = optional(map(any), {})<br/>    kubernetes_version   = optional(string)<br/>    apply_mode           = optional(string)<br/>    on_destroy = optional(object({<br/>      graceful = optional(bool, true)<br/>      reboot   = optional(bool, false)<br/>      reset    = optional(bool, false)<br/>    }))<br/>  }))</pre> | `{}` | no |
 | <a name="input_worker_nodes"></a> [worker\_nodes](#input\_worker\_nodes) | Configuration for the worker nodes. | <pre>map(object({<br/>    node                 = string<br/>    endpoint             = optional(string)<br/>    config_patches       = optional(list(string), [])<br/>    config_apply_trigger = optional(map(any), {})<br/>    kubernetes_version   = optional(string)<br/>    apply_mode           = optional(string)<br/>    on_destroy = optional(object({<br/>      graceful = optional(bool, true)<br/>      reboot   = optional(bool, false)<br/>      reset    = optional(bool, false)<br/>    }))<br/>  }))</pre> | `{}` | no |
